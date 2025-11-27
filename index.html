@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LexBundle UK | Jaffray Edition</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Sortable/1.15.0/Sortable.min.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        body { font-family: 'Segoe UI', sans-serif; background-color: #f8fafc; }
+        .drag-handle { cursor: grab; }
+        .ghost-row { background-color: #e2e8f0; opacity: 0.5; }
+    </style>
+</head>
+<body class="h-screen flex flex-col overflow-hidden text-slate-800">
+
+    <header class="bg-slate-900 text-white h-16 flex items-center justify-between px-6 shadow-lg z-20">
+        <div class="flex items-center gap-3">
+            <div class="w-8 h-8 bg-amber-500 rounded flex items-center justify-center text-slate-900 font-bold"><i class="fa-solid fa-scale-balanced"></i></div>
+            <span class="font-bold text-lg tracking-wide">LexBundle UK</span>
+        </div>
+        
+        <div class="flex items-center gap-6">
+            <div class="text-right group cursor-pointer" onclick="toggleCaseModal()">
+                <span class="block text-xs text-slate-500 group-hover:text-amber-400 transition">Case Details <i class="fa-solid fa-pen ml-1"></i></span>
+                <div class="font-medium text-sm text-slate-200">
+                    <span id="headerCaseRef" class="text-slate-400">666MC503</span>
+                    <span class="mx-1">|</span>
+                    <span id="headerCaseName">Jaffray v Britannia Parking</span>
+                </div>
+            </div>
+            <div class="h-8 w-8 bg-amber-500 rounded-full flex items-center justify-center text-slate-900 font-bold">LJ</div>
+        </div>
+    </header>
+
+    <div class="flex flex-1 overflow-hidden">
+        <aside class="w-80 bg-white border-r border-slate-200 flex flex-col shadow-md z-10">
+            <div class="p-5 border-b border-slate-100 space-y-3">
+                <input type="file" id="fileInput" hidden multiple onchange="uploadFiles(this.files)">
+                
+                <button onclick="document.getElementById('fileInput').click()" class="w-full bg-blue-600 hover:bg-blue-700 text-white py-3 rounded shadow flex items-center justify-center gap-2 transition font-medium">
+                    <i class="fa-solid fa-file-arrow-up"></i> Upload Evidence
+                </button>
+
+                <div class="relative group">
+                    <button class="w-full bg-slate-100 hover:bg-slate-200 text-slate-700 py-2 rounded border border-slate-300 flex items-center justify-center gap-2 text-sm font-medium transition">
+                        <i class="fa-solid fa-layer-group"></i> Insert Section Divider
+                    </button>
+                    <div class="hidden group-hover:block absolute top-full left-0 w-full bg-white border border-slate-200 shadow-xl rounded mt-1 overflow-hidden z-50 h-64 overflow-y-auto">
+                        <div onclick="addDivider('SECTION 1: STATEMENTS OF CASE')" class="p-2 hover:bg-blue-50 cursor-pointer text-xs border-b">SEC 1: STATEMENTS OF CASE</div>
+                        <div onclick="addDivider('SECTION 2: WITNESS EVIDENCE')" class="p-2 hover:bg-blue-50 cursor-pointer text-xs border-b">SEC 2: WITNESS EVIDENCE</div>
+                        <div onclick="addDivider('SECTION 3: SKELETON ARGUMENT')" class="p-2 hover:bg-blue-50 cursor-pointer text-xs border-b">SEC 3: SKELETON ARGUMENT</div>
+                        <div onclick="addDivider('SECTION 4: CORRESPONDENCE')" class="p-2 hover:bg-blue-50 cursor-pointer text-xs border-b">SEC 4: CORRESPONDENCE</div>
+                        <div onclick="addDivider('SECTION 5: SUPPORTING EVIDENCE')" class="p-2 hover:bg-blue-50 cursor-pointer text-xs border-b">SEC 5: SUPPORTING EVIDENCE</div>
+                        <div onclick="addDivider('SECTION 6: ABUSE OF PROCESS')" class="p-2 hover:bg-red-50 cursor-pointer text-xs border-b font-bold text-red-700">SEC 6: ABUSE OF PROCESS</div>
+                        <div onclick="addDivider('SECTION 7: LAW & AUTHORITIES')" class="p-2 hover:bg-blue-50 cursor-pointer text-xs border-b">SEC 7: LAW & AUTHORITIES</div>
+                        <div onclick="addDivider('SECTION 8: DAMAGES & COSTS')" class="p-2 hover:bg-blue-50 cursor-pointer text-xs">SEC 8: DAMAGES & COSTS</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="mt-auto p-4 bg-slate-50 border-t border-slate-200">
+                <div class="flex justify-between text-sm mb-2">
+                    <span class="text-slate-500">Total Pages:</span>
+                    <span id="totalPages" class="font-bold text-slate-800">0</span>
+                </div>
+                <button onclick="generateBundle()" class="w-full bg-green-600 hover:bg-green-700 text-white font-bold py-3 rounded shadow transition">
+                    GENERATE PDF
+                </button>
+            </div>
+        </aside>
+
+        <main class="flex-1 bg-slate-100 p-8 overflow-y-auto">
+            <div class="max-w-4xl mx-auto">
+                <div class="bg-white rounded shadow-sm border border-slate-200 overflow-hidden">
+                    <table class="w-full text-left">
+                        <thead class="bg-slate-50 text-slate-500 text-xs uppercase font-semibold border-b border-slate-200">
+                            <tr>
+                                <th class="p-4 w-10"></th>
+                                <th class="p-4">Item Name</th>
+                                <th class="p-4 w-24 text-center">Type</th>
+                                <th class="p-4 w-24 text-center">Pages</th>
+                                <th class="p-4 w-10"></th>
+                            </tr>
+                        </thead>
+                        <tbody id="bundleList"></tbody>
+                    </table>
+                    <div id="emptyState" class="py-20 text-center text-slate-400">
+                        <i class="fa-solid fa-inbox text-4xl mb-3"></i>
+                        <p>Bundle is empty.</p>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <div id="caseModal" class="hidden fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+        <div class="bg-white p-6 rounded shadow-lg w-96">
+            <h2 class="text-lg font-bold mb-4">Edit Case Details</h2>
+            <input id="inRef" type="text" placeholder="Case Ref" class="w-full border p-2 mb-3 rounded" value="666MC503">
+            <input id="inName" type="text" placeholder="Case Name" class="w-full border p-2 mb-4 rounded" value="Jaffray v Britannia">
+            <div class="flex gap-2">
+                <button onclick="toggleCaseModal()" class="flex-1 bg-gray-200 p-2 rounded">Cancel</button>
+                <button onclick="saveCase()" class="flex-1 bg-blue-600 text-white p-2 rounded">Save</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let items = [];
+        // Leave API empty so it uses the current domain (works on localhost AND production)
+        const API = ""; 
+
+        // Init Drag & Drop
+        new Sortable(document.getElementById('bundleList'), {
+            handle: '.drag-handle',
+            animation: 150,
+            ghostClass: 'ghost-row',
+            onEnd: (evt) => {
+                const item = items.splice(evt.oldIndex, 1)[0];
+                items.splice(evt.newIndex, 0, item);
+                render();
+            }
+        });
+
+        async function uploadFiles(files) {
+            document.body.style.cursor = 'wait';
+            for (let file of files) {
+                const formData = new FormData();
+                formData.append('file', file);
+                try {
+                    const res = await fetch(`${API}/upload`, { method: 'POST', body: formData });
+                    if (res.ok) {
+                        const data = await res.json();
+                        items.push({ type: 'file', name: data.name, path: data.server_path, pages: data.pages });
+                    }
+                } catch (e) { alert("Server error"); }
+            }
+            document.body.style.cursor = 'default';
+            render();
+        }
+
+        function addDivider(text) {
+            items.push({ type: 'divider', name: text, path: null, pages: 1 });
+            render();
+        }
+
+        function removeItem(idx) {
+            items.splice(idx, 1);
+            render();
+        }
+
+        function toggleCaseModal() {
+            document.getElementById('caseModal').classList.toggle('hidden');
+        }
+
+        function saveCase() {
+            document.getElementById('headerCaseRef').innerText = document.getElementById('inRef').value;
+            document.getElementById('headerCaseName').innerText = document.getElementById('inName').value;
+            toggleCaseModal();
+        }
+
+        async function generateBundle() {
+            if (items.length === 0) return alert("Empty bundle");
+            const btn = document.querySelector("button[onclick='generateBundle()']");
+            btn.innerText = "Processing...";
+            
+            try {
+                const res = await fetch(`${API}/generate-bundle`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ items: items })
+                });
+                
+                if (res.ok) {
+                    const blob = await res.blob();
+                    const url = window.URL.createObjectURL(blob);
+                    const a = document.createElement('a');
+                    a.href = url;
+                    a.download = "Jaffray_Hearing_Bundle.pdf";
+                    document.body.appendChild(a);
+                    a.click();
+                    a.remove();
+                } else { alert("Error generating PDF"); }
+            } catch (e) { alert("Server Error"); } 
+            finally { btn.innerText = "GENERATE PDF"; }
+        }
+
+        function render() {
+            const list = document.getElementById('bundleList');
+            list.innerHTML = '';
+            document.getElementById('emptyState').style.display = items.length ? 'none' : 'block';
+            
+            let totalPages = 0;
+            items.forEach((item, idx) => {
+                totalPages += item.pages;
+                const isDiv = item.type === 'divider';
+                const row = document.createElement('tr');
+                row.className = isDiv ? "bg-blue-50 border-b border-blue-100" : "bg-white border-b border-slate-100 hover:bg-slate-50";
+                row.innerHTML = `
+                    <td class="p-4 text-center drag-handle text-slate-400 cursor-grab"><i class="fa-solid fa-grip-lines"></i></td>
+                    <td class="p-4 font-medium ${isDiv ? 'text-blue-800 font-bold' : 'text-slate-700'}">
+                        ${isDiv ? '<i class="fa-solid fa-bookmark mr-2"></i>' : '<i class="fa-regular fa-file-pdf mr-2 text-red-500"></i>'}
+                        ${item.name}
+                    </td>
+                    <td class="p-4 text-center text-xs uppercase font-bold text-slate-400">${item.type}</td>
+                    <td class="p-4 text-center text-sm font-mono">${item.pages}</td>
+                    <td class="p-4 text-center"><button onclick="removeItem(${idx})" class="text-slate-300 hover:text-red-500"><i class="fa-solid fa-trash"></i></button></td>
+                `;
+                list.appendChild(row);
+            });
+            document.getElementById('totalPages').innerText = totalPages;
+        }
+    </script>
+</body>
+</html>
